@@ -144,19 +144,23 @@ All managed by Replit:
 3. Restructured App.tsx to ensure all components using React Query are properly wrapped
 4. Successfully completed e2e testing of all core user journeys
 5. Fixed object storage authentication issue - now uses Replit sidecar endpoint for presigned URLs
-6. **Completely redesigned professional PDF export**:
+6. **Completely redesigned business card style PDF export**:
    - Elegant cover page with Rotary wheel icon and branding
-   - Premium member cards with photos and shadow effects
-   - Full profession/designation details and company addresses
-   - Professional typography and color scheme (Rotary blue/gold)
+   - **Business card layout** matching professional design:
+     - Photo on left with **true rounded corners** (PDF clipping path)
+     - Name and profession below photo (centered, uppercase brown text)
+     - Circular icon badges on right for contacts (☎ @ W ⚲)
+     - Beige/cream background (RGB 245, 242, 235)
+     - Brown/gold text for professional aesthetic
+   - **Complete contact information** - all multi-line text renders fully (no truncation)
+   - **Dynamic card heights** adjust for email, company, and address wrapping
    - **Only active members printed** (inactive members excluded)
    - **No section headers** (clean, minimal layout)
    - **Accurate active member count** on cover page
    - **Async photo loading** ensures images appear in PDF
-   - Dynamic card height with multi-line text wrapping
    - Page numbers and professional headers/footers
 7. Updated CSV export labels: "Profession/Designation" and "Company Address"
-8. Architect review: PASS verdict - production ready
+8. Architect review: PASS verdict - production ready with business card design
 
 ## User Preferences
 - Professional, clean design prioritized over flashy aesthetics
