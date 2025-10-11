@@ -347,7 +347,7 @@ async function drawBusinessCard(
       const pageHeight = doc.internal.pageSize.height;
       
       // Save graphics state
-      doc.internal.write("q");
+      (doc.internal as any).write("q");
       
       // Create rounded rectangle clipping path using PDF operators
       const r = photoRadius;
@@ -361,7 +361,7 @@ async function drawBusinessCard(
       const kr = k * r;
       
       // Build clipping path (clockwise from top-left)
-      doc.internal.write([
+      (doc.internal as any).write([
         f2(x0 + r), f2(y0), "m",  // Move to start
         f2(x1 - r), f2(y0), "l",  // Top edge
         f2(x1 - r + kr), f2(y0), f2(x1), f2(y0 - kr), f2(x1), f2(y0 - r), "c",  // Top-right corner
@@ -378,7 +378,7 @@ async function drawBusinessCard(
       doc.addImage(img, "JPEG", photoX, photoY, photoSize, photoSize, undefined, "FAST");
       
       // Restore graphics state
-      doc.internal.write("Q");
+      (doc.internal as any).write("Q");
       
       // Add border for rounded photo
       doc.setDrawColor(200, 200, 200);
@@ -415,31 +415,55 @@ async function drawBusinessCard(
   const iconSize = 6;
   const lineHeight = 11;
 
-  // Helper function to draw circular icon
+  // Helper function to draw recognizable icons
   const drawIcon = (iconX: number, iconY: number, iconType: string) => {
     doc.setFillColor(...iconGray);
     doc.circle(iconX, iconY, iconSize / 2, "F");
     
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(7);
-    doc.setFont("helvetica", "bold");
+    doc.setDrawColor(255, 255, 255);
+    doc.setFillColor(255, 255, 255);
+    doc.setLineWidth(0.3);
     
-    const iconMap: { [key: string]: string } = {
-      phone: "📞",
-      email: "✉",
-      web: "🌐",
-      address: "📍"
-    };
+    const r = iconSize / 2;
     
-    // Use simple text symbols instead
-    const symbolMap: { [key: string]: string } = {
-      phone: "☎",
-      email: "@",
-      web: "W",
-      address: "⚲"
-    };
-    
-    doc.text(symbolMap[iconType] || "", iconX, iconY + 1.5, { align: "center" });
+    if (iconType === "phone") {
+      // Draw phone handset
+      const phoneWidth = r * 0.8;
+      const phoneHeight = r * 1;
+      doc.roundedRect(iconX - phoneWidth/2, iconY - phoneHeight/2, phoneWidth, phoneHeight, 0.5, 0.5, "S");
+      doc.circle(iconX, iconY - phoneHeight/3, r * 0.15, "F");
+      doc.circle(iconX, iconY + phoneHeight/3, r * 0.15, "F");
+    } else if (iconType === "email") {
+      // Draw envelope
+      const envWidth = r * 1.2;
+      const envHeight = r * 0.8;
+      doc.rect(iconX - envWidth/2, iconY - envHeight/2, envWidth, envHeight, "S");
+      // Envelope flap
+      doc.line(iconX - envWidth/2, iconY - envHeight/2, iconX, iconY + envHeight/4);
+      doc.line(iconX + envWidth/2, iconY - envHeight/2, iconX, iconY + envHeight/4);
+    } else if (iconType === "web") {
+      // Draw globe
+      doc.circle(iconX, iconY, r * 0.9, "S");
+      // Meridians
+      doc.ellipse(iconX, iconY, r * 0.4, r * 0.9, "S");
+      // Equator
+      doc.line(iconX - r * 0.9, iconY, iconX + r * 0.9, iconY);
+    } else if (iconType === "address") {
+      // Draw location pin
+      const pinWidth = r * 0.8;
+      const pinHeight = r * 1.2;
+      // Top circle of pin
+      doc.circle(iconX, iconY - pinHeight/4, r * 0.5, "S");
+      // Pin point (triangle)
+      doc.setFillColor(255, 255, 255);
+      const pointY = iconY + pinHeight/3;
+      doc.triangle(
+        iconX, pointY,
+        iconX - pinWidth/2, iconY + pinHeight/6,
+        iconX + pinWidth/2, iconY + pinHeight/6,
+        "F"
+      );
+    }
   };
 
   // Phone

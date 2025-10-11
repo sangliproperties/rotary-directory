@@ -149,7 +149,11 @@ All managed by Replit:
    - **Business card layout** matching professional design:
      - Photo on left with **true rounded corners** (PDF clipping path)
      - Name and profession below photo (centered, uppercase brown text)
-     - Circular icon badges on right for contacts (☎ @ W ⚲)
+     - **Recognizable icon graphics** on right for contacts:
+       - Phone: Handset shape with speaker/mic
+       - Email: Envelope with flap
+       - Website: Globe with meridians
+       - Location: Pin with circle and triangle point
      - Beige/cream background (RGB 245, 242, 235)
      - Brown/gold text for professional aesthetic
    - **Complete contact information** - all multi-line text renders fully (no truncation)
