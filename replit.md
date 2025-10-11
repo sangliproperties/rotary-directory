@@ -144,16 +144,19 @@ All managed by Replit:
 3. Restructured App.tsx to ensure all components using React Query are properly wrapped
 4. Successfully completed e2e testing of all core user journeys
 5. Fixed object storage authentication issue - now uses Replit sidecar endpoint for presigned URLs
-6. **Redesigned PDF export from table to card-based layout**:
-   - Professional 2-column card layout with member photos
-   - Full profession/designation details displayed prominently
-   - Complete company addresses with multi-line wrapping
-   - Dynamic card height adjustment based on content length
-   - Professional "Email:" and "Phone:" labels
-   - Color-coded status badges
-   - All text fields properly wrapped (no truncation)
+6. **Completely redesigned professional PDF export**:
+   - Elegant cover page with Rotary wheel icon and branding
+   - Premium member cards with photos and shadow effects
+   - Full profession/designation details and company addresses
+   - Professional typography and color scheme (Rotary blue/gold)
+   - **Only active members printed** (inactive members excluded)
+   - **No section headers** (clean, minimal layout)
+   - **Accurate active member count** on cover page
+   - **Async photo loading** ensures images appear in PDF
+   - Dynamic card height with multi-line text wrapping
+   - Page numbers and professional headers/footers
 7. Updated CSV export labels: "Profession/Designation" and "Company Address"
-8. Architect review: PASS verdict - all requirements met
+8. Architect review: PASS verdict - production ready
 
 ## User Preferences
 - Professional, clean design prioritized over flashy aesthetics
