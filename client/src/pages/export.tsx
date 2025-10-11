@@ -26,30 +26,29 @@ export default function Export() {
       // Colors
       const rotaryBlue = [5, 118, 130];
       const rotaryGold = [244, 170, 0];
-      const darkGray = [51, 51, 51];
+      const darkBrown = [139, 90, 43];
       const mediumGray = [102, 102, 102];
-      const lightGray = [230, 230, 230];
+      const lightBeige = [245, 242, 235];
+      const iconGray = [100, 100, 100];
 
       // === COVER PAGE ===
-      // Background gradient effect with shapes
       doc.setFillColor(...rotaryBlue);
       doc.rect(0, 0, pageWidth, pageHeight, "F");
       
-      // Decorative circle (Rotary wheel inspiration)
+      // Decorative circles
       doc.setFillColor(255, 255, 255);
       doc.setGState(new doc.GState({ opacity: 0.05 }));
       doc.circle(pageWidth - 30, 30, 60, "F");
       doc.circle(30, pageHeight - 30, 50, "F");
       doc.setGState(new doc.GState({ opacity: 1 }));
 
-      // Rotary wheel icon (simplified)
+      // Rotary wheel icon
       const centerX = pageWidth / 2;
       const centerY = pageHeight / 2 - 40;
       doc.setDrawColor(255, 255, 255);
       doc.setLineWidth(3);
       doc.circle(centerX, centerY, 25, "S");
       
-      // Wheel spokes
       for (let i = 0; i < 6; i++) {
         const angle = (i * 60 * Math.PI) / 180;
         const x1 = centerX + Math.cos(angle) * 15;
@@ -69,33 +68,27 @@ export default function Export() {
       doc.setFont("helvetica", "normal");
       doc.text("MIDTOWN", centerX, centerY + 65, { align: "center" });
 
-      // Subtitle
       doc.setFontSize(18);
-      doc.setFont("helvetica", "normal");
       doc.text("Member Directory", centerX, centerY + 85, { align: "center" });
 
-      // Year and member count
       doc.setFontSize(14);
       const year = new Date().getFullYear();
       doc.text(`${year} Edition`, centerX, centerY + 100, { align: "center" });
       
-      // Decorative line
       doc.setDrawColor(255, 255, 255);
       doc.setLineWidth(0.5);
       doc.line(centerX - 40, centerY + 92, centerX + 40, centerY + 92);
 
-      // === MEMBER PAGES ===
       // Only print active members
       const activeMembers = members.filter(m => m.status === "active");
       
-      // Display active member count on cover
       doc.setFontSize(12);
       doc.setTextColor(255, 255, 255);
       doc.text(`${activeMembers.length} Active Member${activeMembers.length !== 1 ? 's' : ''}`, centerX, pageHeight - 40, { align: "center" });
       
       if (activeMembers.length > 0) {
         doc.addPage();
-        await renderMemberSection(doc, activeMembers, rotaryBlue, rotaryGold, darkGray, mediumGray, lightGray);
+        await renderMemberSection(doc, activeMembers, rotaryBlue, rotaryGold, darkBrown, mediumGray, lightBeige, iconGray);
       }
 
       // Add page numbers
@@ -103,15 +96,13 @@ export default function Export() {
       for (let i = 2; i <= totalPages; i++) {
         doc.setPage(i);
         
-        // Footer
         doc.setFontSize(9);
         doc.setTextColor(...mediumGray);
         doc.setFont("helvetica", "normal");
         doc.text("Rotary Club Midtown", 14, pageHeight - 10);
         doc.text(`Page ${i - 1} of ${totalPages - 1}`, pageWidth - 14, pageHeight - 10, { align: "right" });
         
-        // Header line
-        doc.setDrawColor(...lightGray);
+        doc.setDrawColor(230, 230, 230);
         doc.setLineWidth(0.5);
         doc.line(14, 20, pageWidth - 14, 20);
       }
@@ -182,14 +173,14 @@ export default function Export() {
               </div>
               <div>
                 <CardTitle>PDF Directory</CardTitle>
-                <CardDescription>Professional member directory</CardDescription>
+                <CardDescription>Professional member cards</CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              Generate a professionally designed PDF directory with elegant layout, member photos, 
-              complete professional details, and Rotary Club branding.
+              Generate an elegant PDF directory with professional business card style layout, 
+              member photos, and complete contact information with icons.
             </p>
             <Button
               onClick={generatePDF}
@@ -269,174 +260,236 @@ export default function Export() {
   );
 }
 
-// Render member section with improved layout
 async function renderMemberSection(
   doc: jsPDF,
   members: any[],
   rotaryBlue: number[],
   rotaryGold: number[],
-  darkGray: number[],
+  darkBrown: number[],
   mediumGray: number[],
-  lightGray: number[]
+  lightBeige: number[],
+  iconGray: number[]
 ) {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 20;
+  const margin = 14;
   
-  let currentY = 35;
+  let currentY = 30;
 
   for (const member of members) {
-    const cardHeight = calculateCardHeight(doc, member, pageWidth, margin);
+    // Calculate dynamic card height based on content
+    let cardHeight = 75; // Base height
     
-    // Check if need new page
-    if (currentY + cardHeight > pageHeight - 30) {
+    // Add height for long email/company/address
+    const testWidth = pageWidth - margin * 2 - 85;
+    if (member.email) {
+      const emailLines = doc.splitTextToSize(member.email, testWidth);
+      if (emailLines.length > 1) {
+        cardHeight += (emailLines.length - 1) * 4;
+      }
+    }
+    if (member.company) {
+      const companyLines = doc.splitTextToSize(member.company, testWidth);
+      if (companyLines.length > 1) {
+        cardHeight += (companyLines.length - 1) * 4;
+      }
+    }
+    if (member.address) {
+      const addressLines = doc.splitTextToSize(member.address, testWidth);
+      if (addressLines.length > 1) {
+        cardHeight += (addressLines.length - 1) * 4;
+      }
+    }
+    
+    if (currentY + cardHeight > pageHeight - 25) {
       doc.addPage();
-      currentY = 35;
+      currentY = 30;
     }
 
-    // Draw member card - await to ensure photos load
-    await drawMemberCard(doc, member, margin, currentY, pageWidth, rotaryBlue, rotaryGold, darkGray, mediumGray, lightGray);
+    await drawBusinessCard(doc, member, margin, currentY, pageWidth, cardHeight, rotaryBlue, rotaryGold, darkBrown, mediumGray, lightBeige, iconGray);
     
-    currentY += cardHeight + 12;
+    currentY += cardHeight + 10;
   }
 }
 
-function calculateCardHeight(doc: jsPDF, member: any, pageWidth: number, margin: number): number {
-  let height = 65; // Base height
-  
-  const contentWidth = pageWidth - margin * 2 - 85;
-  
-  if (member.designation) {
-    const lines = doc.splitTextToSize(member.designation, contentWidth);
-    height += Math.max(0, (lines.length - 1) * 5);
-  }
-  
-  if (member.address) {
-    const lines = doc.splitTextToSize(member.address, contentWidth);
-    height += Math.max(0, (lines.length - 1) * 4);
-  }
-  
-  return height;
-}
-
-async function drawMemberCard(
+async function drawBusinessCard(
   doc: jsPDF,
   member: any,
   x: number,
   y: number,
   pageWidth: number,
+  cardHeight: number,
   rotaryBlue: number[],
   rotaryGold: number[],
-  darkGray: number[],
+  darkBrown: number[],
   mediumGray: number[],
-  lightGray: number[]
+  lightBeige: number[],
+  iconGray: number[]
 ) {
   const cardWidth = pageWidth - x * 2;
   const photoSize = 55;
-  const contentX = x + photoSize + 15;
-  const contentWidth = cardWidth - photoSize - 20;
 
-  // Card background with shadow effect
-  doc.setFillColor(245, 245, 245);
-  doc.roundedRect(x + 1, y + 1, cardWidth, 60, 4, 4, "F");
+  // Card background - beige
+  doc.setFillColor(...lightBeige);
+  doc.roundedRect(x, y, cardWidth, cardHeight, 3, 3, "F");
   
-  doc.setFillColor(255, 255, 255);
-  doc.roundedRect(x, y, cardWidth, 60, 4, 4, "F");
+  // Photo area on left with rounded corners
+  const photoX = x + 8;
+  const photoY = y + 8;
+  const photoRadius = 3;
   
-  // Card border
-  doc.setDrawColor(...lightGray);
-  doc.setLineWidth(0.5);
-  doc.roundedRect(x, y, cardWidth, 60, 4, 4, "S");
-
-  // Photo
   if (member.photoUrl) {
     try {
       const img = await loadImage(member.photoUrl);
-      doc.addImage(img, "JPEG", x + 8, y + 8, photoSize, photoSize, undefined, "FAST");
+      
+      // Use internal PDF commands for proper clipping
+      const f2 = (x: number) => (x * doc.internal.scaleFactor).toFixed(2);
+      const pageHeight = doc.internal.pageSize.height;
+      
+      // Save graphics state
+      doc.internal.write("q");
+      
+      // Create rounded rectangle clipping path using PDF operators
+      const r = photoRadius;
+      const x0 = photoX;
+      const y0 = pageHeight - photoY; // PDF coordinates are bottom-up
+      const x1 = photoX + photoSize;
+      const y1 = pageHeight - (photoY + photoSize);
+      
+      // Bezier constant for circle approximation
+      const k = 0.5522847498;
+      const kr = k * r;
+      
+      // Build clipping path (clockwise from top-left)
+      doc.internal.write([
+        f2(x0 + r), f2(y0), "m",  // Move to start
+        f2(x1 - r), f2(y0), "l",  // Top edge
+        f2(x1 - r + kr), f2(y0), f2(x1), f2(y0 - kr), f2(x1), f2(y0 - r), "c",  // Top-right corner
+        f2(x1), f2(y1 + r), "l",  // Right edge
+        f2(x1), f2(y1 + r - kr), f2(x1 - r + kr), f2(y1), f2(x1 - r), f2(y1), "c",  // Bottom-right corner
+        f2(x0 + r), f2(y1), "l",  // Bottom edge
+        f2(x0 + r - kr), f2(y1), f2(x0), f2(y1 + r - kr), f2(x0), f2(y1 + r), "c",  // Bottom-left corner
+        f2(x0), f2(y0 - r), "l",  // Left edge
+        f2(x0), f2(y0 - r + kr), f2(x0 + r - kr), f2(y0), f2(x0 + r), f2(y0), "c",  // Top-left corner
+        "W", "n"  // Set clipping and end path
+      ].join(" "));
+      
+      // Add image within clipped region
+      doc.addImage(img, "JPEG", photoX, photoY, photoSize, photoSize, undefined, "FAST");
+      
+      // Restore graphics state
+      doc.internal.write("Q");
+      
+      // Add border for rounded photo
+      doc.setDrawColor(200, 200, 200);
+      doc.setLineWidth(0.5);
+      doc.roundedRect(photoX, photoY, photoSize, photoSize, photoRadius, photoRadius, "S");
     } catch {
-      drawPhotoPlaceholder(doc, x + 8, y + 8, photoSize, lightGray, mediumGray);
+      drawPhotoPlaceholder(doc, photoX, photoY, photoSize);
     }
   } else {
-    drawPhotoPlaceholder(doc, x + 8, y + 8, photoSize, lightGray, mediumGray);
+    drawPhotoPlaceholder(doc, photoX, photoY, photoSize);
   }
 
-  let textY = y + 15;
-
-  // Name
-  doc.setFontSize(14);
+  // Name and title below photo (left side)
+  const nameX = photoX + photoSize / 2;
+  const nameY = y + cardHeight - 12;
+  
+  doc.setFontSize(13);
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(...darkGray);
-  const name = `${member.firstName} ${member.lastName}`;
-  doc.text(name, contentX, textY);
-  textY += 8;
-
-  // Designation
+  doc.setTextColor(...darkBrown);
+  const fullName = `${member.firstName} ${member.lastName}`.toUpperCase();
+  doc.text(fullName, nameX, nameY, { align: "center" });
+  
   if (member.designation) {
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(...mediumGray);
+    const designation = doc.splitTextToSize(member.designation.toUpperCase(), photoSize);
+    doc.text(designation[0], nameX, nameY + 5, { align: "center" });
+  }
+
+  // Contact information on right side with icons
+  const contactX = photoX + photoSize + 20;
+  let contactY = y + 15;
+  const iconSize = 6;
+  const lineHeight = 11;
+
+  // Helper function to draw circular icon
+  const drawIcon = (iconX: number, iconY: number, iconType: string) => {
+    doc.setFillColor(...iconGray);
+    doc.circle(iconX, iconY, iconSize / 2, "F");
+    
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(7);
+    doc.setFont("helvetica", "bold");
+    
+    const iconMap: { [key: string]: string } = {
+      phone: "📞",
+      email: "✉",
+      web: "🌐",
+      address: "📍"
+    };
+    
+    // Use simple text symbols instead
+    const symbolMap: { [key: string]: string } = {
+      phone: "☎",
+      email: "@",
+      web: "W",
+      address: "⚲"
+    };
+    
+    doc.text(symbolMap[iconType] || "", iconX, iconY + 1.5, { align: "center" });
+  };
+
+  // Phone
+  if (member.phone) {
+    drawIcon(contactX, contactY, "phone");
     doc.setFontSize(10);
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(...rotaryBlue);
-    const designationLines = doc.splitTextToSize(member.designation, contentWidth);
-    designationLines.forEach((line: string) => {
-      doc.text(line, contentX, textY);
-      textY += 5;
-    });
-    textY += 2;
+    doc.setTextColor(...darkBrown);
+    doc.text(member.phone, contactX + 10, contactY + 2);
+    contactY += lineHeight;
   }
 
-  // Company
-  if (member.company) {
+  // Email
+  if (member.email) {
+    drawIcon(contactX, contactY, "email");
     doc.setFontSize(9);
-    doc.setFont("helvetica", "bold");
-    doc.setTextColor(...mediumGray);
-    doc.text(member.company, contentX, textY);
-    textY += 5;
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(...darkBrown);
+    const emailLines = doc.splitTextToSize(member.email, cardWidth - contactX - 15);
+    emailLines.forEach((line: string, idx: number) => {
+      doc.text(line, contactX + 10, contactY + 2 + (idx * 4));
+    });
+    contactY += lineHeight + (Math.max(0, emailLines.length - 1) * 4);
+  }
+
+  // Company (as website line)
+  if (member.company) {
+    drawIcon(contactX, contactY, "web");
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(...darkBrown);
+    const companyLines = doc.splitTextToSize(member.company, cardWidth - contactX - 15);
+    companyLines.forEach((line: string, idx: number) => {
+      doc.text(line, contactX + 10, contactY + 2 + (idx * 4));
+    });
+    contactY += lineHeight + (Math.max(0, companyLines.length - 1) * 4);
   }
 
   // Address
   if (member.address) {
+    drawIcon(contactX, contactY, "address");
     doc.setFontSize(8);
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(...mediumGray);
-    const addressLines = doc.splitTextToSize(member.address, contentWidth);
-    addressLines.forEach((line: string) => {
-      doc.text(line, contentX, textY);
-      textY += 4;
+    doc.setTextColor(...darkBrown);
+    const addressLines = doc.splitTextToSize(member.address, cardWidth - contactX - 15);
+    addressLines.forEach((line: string, idx: number) => {
+      doc.text(line, contactX + 10, contactY + 2 + (idx * 4));
     });
+    contactY += lineHeight + (Math.max(0, addressLines.length - 1) * 4);
   }
-
-  // Contact info at bottom of card
-  const contactY = y + 55;
-  
-  if (member.email || member.phone) {
-    doc.setFontSize(8);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(...mediumGray);
-    
-    let contactText = "";
-    if (member.email) contactText += member.email;
-    if (member.email && member.phone) contactText += "  |  ";
-    if (member.phone) contactText += member.phone;
-    
-    doc.text(contactText, contentX, contactY);
-  }
-
-  // Status badge
-  const badgeX = x + cardWidth - 45;
-  const badgeY = y + 8;
-  
-  if (member.status === "active") {
-    doc.setFillColor(34, 197, 94);
-  } else if (member.status === "inactive") {
-    doc.setFillColor(239, 68, 68);
-  } else {
-    doc.setFillColor(234, 179, 8);
-  }
-  
-  doc.roundedRect(badgeX, badgeY, 35, 7, 2, 2, "F");
-  doc.setFontSize(7);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(255, 255, 255);
-  doc.text(member.status.toUpperCase(), badgeX + 17.5, badgeY + 5, { align: "center" });
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -449,23 +502,20 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-function drawPhotoPlaceholder(
-  doc: jsPDF,
-  x: number,
-  y: number,
-  size: number,
-  lightGray: number[],
-  mediumGray: number[]
-) {
-  doc.setFillColor(...lightGray);
-  doc.rect(x, y, size, size, "F");
+function drawPhotoPlaceholder(doc: jsPDF, x: number, y: number, size: number) {
+  const radius = 3;
   
-  doc.setDrawColor(...mediumGray);
+  // Light gray background with rounded corners
+  doc.setFillColor(220, 220, 220);
+  doc.roundedRect(x, y, size, size, radius, radius, "F");
+  
+  // Border with rounded corners
+  doc.setDrawColor(200, 200, 200);
   doc.setLineWidth(0.5);
-  doc.rect(x, y, size, size, "S");
+  doc.roundedRect(x, y, size, size, radius, radius, "S");
   
   // Person icon
-  doc.setFillColor(...mediumGray);
+  doc.setFillColor(180, 180, 180);
   doc.circle(x + size / 2, y + size * 0.35, size * 0.15, "F");
   
   const bodyY = y + size * 0.55;
