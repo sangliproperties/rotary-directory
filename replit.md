@@ -144,10 +144,10 @@ All managed by Replit:
 3. Restructured App.tsx to ensure all components using React Query are properly wrapped
 4. Successfully completed e2e testing of all core user journeys
 5. Fixed object storage authentication issue - now uses Replit sidecar endpoint for presigned URLs
-6. **Completely redesigned business card style PDF export with 2-column layout**:
+6. **Completely redesigned business card style PDF export**:
    - Elegant cover page with Rotary wheel icon and branding
-   - **2 business cards side-by-side per row** for professional appearance:
-     - Photo on left (38mm) with **true rounded corners** (PDF clipping path)
+   - **Single business card per page** for professional appearance:
+     - Photo on left (55mm) with **true rounded corners** (PDF clipping path)
      - Name and profession below photo (centered, uppercase brown text)
      - **Recognizable icon graphics** on right for contacts:
        - Phone: Handset shape with speaker/mic
@@ -158,14 +158,19 @@ All managed by Replit:
      - Brown/gold text for professional aesthetic
    - **Complete contact information** - all multi-line text renders fully (no truncation)
    - **Dynamic card heights** adjust for email, company, and address wrapping
-   - **Optimized dimensions for 2-column layout** - text width properly calculated (15mm)
    - **Only active members printed** (inactive members excluded)
    - **No section headers** (clean, minimal layout)
    - **Accurate active member count** on cover page
    - **Async photo loading** ensures images appear in PDF
    - Page numbers and professional headers/footers
 7. Updated CSV export labels: "Profession/Designation" and "Company Address"
-8. Architect review: PASS verdict - production ready with business card design
+8. **Reverted to single card per page layout** (October 11, 2025):
+   - User feedback: "2 cards are not looking good"
+   - Restored single business card per page for cleaner appearance
+   - Photo size: 55mm (restored from 38mm)
+   - Simplified pagination: `doc.addPage()` after each card
+   - Removed complex row/column tracking
+9. Architect review: PASS verdict - production ready with single card per page design
 
 ## User Preferences
 - Professional, clean design prioritized over flashy aesthetics

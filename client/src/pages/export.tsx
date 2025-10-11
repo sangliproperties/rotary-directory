@@ -273,22 +273,17 @@ async function renderMemberSection(
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
-  const cardSpacing = 8;
-  const cardsPerRow = 2;
-  const cardWidth = (pageWidth - margin * 2 - cardSpacing) / cardsPerRow;
-  
-  let currentY = 30;
-  let currentColumn = 0;
-  let maxHeightInRow = 0;
+  const cardWidth = pageWidth - margin * 2;
+  const startY = 30;
 
   for (let i = 0; i < members.length; i++) {
     const member = members[i];
     
     // Calculate dynamic card height based on content
-    let cardHeight = 70; // Base height for 2-column layout
+    let cardHeight = 85; // Base height for single card layout
     
     // Add height for long email/company/address  
-    const photoSize = 38; // Optimized photo size for 2-column layout
+    const photoSize = 55; // Photo size for single card layout
     const leftPadding = 8;
     const contactXOffset = leftPadding + photoSize + 8; // Offset to icon position
     const iconTextGap = 10; // Gap between icon and text
@@ -313,30 +308,12 @@ async function renderMemberSection(
         cardHeight += (addressLines.length - 1) * 4;
       }
     }
-    
-    // Track max height in current row
-    maxHeightInRow = Math.max(maxHeightInRow, cardHeight);
-    
-    // Calculate x position based on column
-    const cardX = margin + (currentColumn * (cardWidth + cardSpacing));
-    
-    // Check if we need a new page
-    if (currentY + maxHeightInRow > pageHeight - 25) {
-      doc.addPage();
-      currentY = 30;
-      currentColumn = 0;
-      maxHeightInRow = cardHeight;
-    }
 
-    await drawBusinessCard(doc, member, cardX, currentY, cardWidth, cardHeight, rotaryBlue, rotaryGold, darkBrown, mediumGray, lightBeige, iconGray);
+    await drawBusinessCard(doc, member, margin, startY, cardWidth, cardHeight, rotaryBlue, rotaryGold, darkBrown, mediumGray, lightBeige, iconGray);
     
-    currentColumn++;
-    
-    // Move to next row after cardsPerRow cards
-    if (currentColumn >= cardsPerRow) {
-      currentY += maxHeightInRow + 10;
-      currentColumn = 0;
-      maxHeightInRow = 0;
+    // Add new page for next card (except for the last card)
+    if (i < members.length - 1) {
+      doc.addPage();
     }
   }
 }
@@ -355,7 +332,7 @@ async function drawBusinessCard(
   lightBeige: number[],
   iconGray: number[]
 ) {
-  const photoSize = 38; // Optimized photo size for 2-column layout
+  const photoSize = 55; // Photo size for single card layout
   const leftPadding = 8;
 
   // Card background - beige
