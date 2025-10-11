@@ -143,7 +143,17 @@ All managed by Replit:
 2. Resolved Uppy CSS imports by using CDN link in index.html
 3. Restructured App.tsx to ensure all components using React Query are properly wrapped
 4. Successfully completed e2e testing of all core user journeys
-5. Architect review: PASS verdict - all MVP requirements met
+5. Fixed object storage authentication issue - now uses Replit sidecar endpoint for presigned URLs
+6. **Redesigned PDF export from table to card-based layout**:
+   - Professional 2-column card layout with member photos
+   - Full profession/designation details displayed prominently
+   - Complete company addresses with multi-line wrapping
+   - Dynamic card height adjustment based on content length
+   - Professional "Email:" and "Phone:" labels
+   - Color-coded status badges
+   - All text fields properly wrapped (no truncation)
+7. Updated CSV export labels: "Profession/Designation" and "Company Address"
+8. Architect review: PASS verdict - all requirements met
 
 ## User Preferences
 - Professional, clean design prioritized over flashy aesthetics

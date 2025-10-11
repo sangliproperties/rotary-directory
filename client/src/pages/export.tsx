@@ -6,7 +6,6 @@ import { FileDown, FileText, Loader2 } from "lucide-react";
 import type { Member } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 
 export default function Export() {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
@@ -23,6 +22,10 @@ export default function Export() {
       const doc = new jsPDF();
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 14;
+      const cardWidth = (pageWidth - margin * 3) / 2;
+      const cardPadding = 8;
+      const imageSize = 45;
 
       // Cover Page
       doc.setFillColor(5, 118, 130);
@@ -51,61 +54,211 @@ export default function Export() {
         align: "center",
       });
 
-      // Member Directory Pages
+      // Member Directory Pages with Card Layout
       doc.addPage();
       doc.setTextColor(0, 0, 0);
+      
+      let currentY = 20;
+      let currentX = margin;
+      let cardsInRow = 0;
+      let pageNumber = 1;
+
+      // Header on first page
       doc.setFontSize(24);
       doc.setFont("helvetica", "bold");
-      doc.text("Member Directory", 14, 20);
+      doc.text("Member Directory", margin, currentY);
+      currentY += 15;
 
-      const tableData = members.map((member) => [
-        `${member.firstName} ${member.lastName}`,
-        member.designation || "-",
-        member.company || "-",
-        member.email,
-        member.phone || "-",
-        member.status,
-      ]);
+      for (let i = 0; i < members.length; i++) {
+        const member = members[i];
+        
+        // Calculate dynamic card height based on content
+        let cardHeight = 70; // Base height
+        
+        // Pre-calculate line counts for dynamic height
+        const textWidth = cardWidth - imageSize - cardPadding * 2 - 8;
+        
+        // Add extra height for long addresses
+        if (member.address) {
+          const addressLines = doc.splitTextToSize(member.address, textWidth);
+          if (addressLines.length > 1) {
+            cardHeight += (addressLines.length - 1) * 3.5;
+          }
+        }
+        
+        // Add extra height for long email
+        if (member.email) {
+          const emailLines = doc.splitTextToSize(member.email, cardWidth - cardPadding * 2 - 18);
+          if (emailLines.length > 1) {
+            cardHeight += (emailLines.length - 1) * 3;
+          }
+        }
+        
+        // Add extra height if both email and phone exist
+        if (member.email && member.phone) {
+          cardHeight += 4;
+        }
+        
+        // Check if we need a new page
+        if (currentY + cardHeight > pageHeight - 20) {
+          doc.addPage();
+          currentY = 20;
+          currentX = margin;
+          cardsInRow = 0;
+          pageNumber++;
+        }
 
-      autoTable(doc, {
-        startY: 30,
-        head: [["Name", "Designation", "Company", "Email", "Phone", "Status"]],
-        body: tableData,
-        theme: "striped",
-        headStyles: {
-          fillColor: [5, 118, 130],
-          textColor: [255, 255, 255],
-          fontStyle: "bold",
-        },
-        styles: {
-          fontSize: 10,
-          cellPadding: 4,
-        },
-        columnStyles: {
-          0: { cellWidth: 35 },
-          1: { cellWidth: 35 },
-          2: { cellWidth: 35 },
-          3: { cellWidth: 40 },
-          4: { cellWidth: 25 },
-          5: { cellWidth: 20 },
-        },
-        margin: { top: 30, bottom: 20 },
-        didDrawPage: (data) => {
-          // Footer
-          doc.setFontSize(10);
-          doc.setTextColor(128);
-          doc.text(
-            `Generated on ${new Date().toLocaleDateString()}`,
-            14,
-            pageHeight - 10
-          );
-          doc.text(
-            `Page ${data.pageNumber}`,
-            pageWidth - 30,
-            pageHeight - 10
-          );
-        },
-      });
+        // Draw card background with rounded corners
+        doc.setDrawColor(200, 200, 200);
+        doc.setLineWidth(0.5);
+        doc.roundedRect(currentX, currentY, cardWidth, cardHeight, 3, 3, "S");
+
+        // Draw a subtle background
+        doc.setFillColor(250, 250, 250);
+        doc.roundedRect(currentX, currentY, cardWidth, cardHeight, 3, 3, "F");
+        doc.roundedRect(currentX, currentY, cardWidth, cardHeight, 3, 3, "S");
+
+        // Photo placeholder or actual photo
+        const photoX = currentX + cardPadding;
+        const photoY = currentY + cardPadding;
+        
+        if (member.photoUrl) {
+          try {
+            const img = await loadImage(member.photoUrl);
+            doc.addImage(img, "JPEG", photoX, photoY, imageSize, imageSize);
+          } catch {
+            drawPhotoPlaceholder(doc, photoX, photoY, imageSize);
+          }
+        } else {
+          drawPhotoPlaceholder(doc, photoX, photoY, imageSize);
+        }
+
+        // Member information section
+        const textX = photoX + imageSize + 8;
+        const textStartY = photoY + 5;
+
+        let currentTextY = textStartY;
+
+        // Name - allow wrapping if very long
+        doc.setFontSize(12);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(0, 0, 0);
+        const fullName = `${member.firstName} ${member.lastName}`;
+        const nameLines = doc.splitTextToSize(fullName, textWidth);
+        nameLines.forEach((line: string, idx: number) => {
+          doc.text(line, textX, currentTextY + (idx * 5));
+        });
+        currentTextY += nameLines.length * 5 + 1;
+
+        // Profession/Designation
+        if (member.designation) {
+          doc.setFontSize(9);
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(5, 118, 130); // Rotary blue
+          const designationLines = doc.splitTextToSize(member.designation, textWidth);
+          designationLines.forEach((line: string, idx: number) => {
+            doc.text(line, textX, currentTextY + (idx * 4));
+          });
+          currentTextY += designationLines.length * 4 + 2;
+        }
+
+        // Company
+        if (member.company) {
+          doc.setFontSize(8);
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(80, 80, 80);
+          const companyLines = doc.splitTextToSize(member.company, textWidth);
+          companyLines.forEach((line: string, idx: number) => {
+            doc.text(line, textX, currentTextY + (idx * 3.5));
+          });
+          currentTextY += companyLines.length * 3.5 + 1;
+        }
+
+        // Company Address - properly wrapped
+        if (member.address) {
+          doc.setFontSize(7);
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(100, 100, 100);
+          const addressLines = doc.splitTextToSize(member.address, textWidth);
+          addressLines.forEach((line: string, idx: number) => {
+            doc.text(line, textX, currentTextY + (idx * 3));
+          });
+          currentTextY += addressLines.length * 3;
+        }
+
+        // Contact section - below the photo
+        let contactY = photoY + imageSize + 4;
+        
+        // Email with label
+        if (member.email) {
+          doc.setFontSize(7);
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(60, 60, 60);
+          doc.text("Email:", photoX, contactY);
+          doc.setFont("helvetica", "normal");
+          const emailLines = doc.splitTextToSize(member.email, cardWidth - cardPadding * 2 - 18);
+          emailLines.forEach((line: string, idx: number) => {
+            doc.text(line, photoX + 12, contactY + (idx * 3));
+          });
+          // Update contactY based on actual email height
+          contactY += emailLines.length * 3 + 1;
+        }
+
+        // Phone with label
+        if (member.phone) {
+          doc.setFontSize(7);
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(60, 60, 60);
+          doc.text("Phone:", photoX, contactY);
+          doc.setFont("helvetica", "normal");
+          doc.text(member.phone, photoX + 12, contactY);
+        }
+
+        // Status badge in top right corner of card
+        const statusX = currentX + cardWidth - 25;
+        const statusY = currentY + 5;
+        if (member.status === "active") {
+          doc.setFillColor(34, 197, 94); // green
+        } else if (member.status === "inactive") {
+          doc.setFillColor(239, 68, 68); // red
+        } else {
+          doc.setFillColor(234, 179, 8); // yellow
+        }
+        doc.roundedRect(statusX, statusY, 20, 6, 2, 2, "F");
+        doc.setFontSize(6);
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(255, 255, 255);
+        doc.text(member.status.toUpperCase(), statusX + 10, statusY + 4, { align: "center" });
+
+        // Move to next card position
+        cardsInRow++;
+        if (cardsInRow === 2) {
+          currentY += cardHeight + 8;
+          currentX = margin;
+          cardsInRow = 0;
+        } else {
+          currentX += cardWidth + margin;
+        }
+      }
+
+      // Add footers to all pages
+      const totalPages = doc.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setFontSize(9);
+        doc.setTextColor(128);
+        doc.setFont("helvetica", "normal");
+        doc.text(
+          `Generated on ${new Date().toLocaleDateString()}`,
+          margin,
+          pageHeight - 10
+        );
+        doc.text(
+          `Page ${i} of ${totalPages}`,
+          pageWidth - margin - 25,
+          pageHeight - 10
+        );
+      }
 
       doc.save(`Rotary_Club_Directory_${new Date().toISOString().split("T")[0]}.pdf`);
 
@@ -173,14 +326,14 @@ export default function Export() {
               </div>
               <div>
                 <CardTitle>PDF Directory</CardTitle>
-                <CardDescription>Generate professional directory</CardDescription>
+                <CardDescription>Professional card-based layout</CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              Create a beautifully formatted PDF directory with member photos, contact information,
-              and club branding. Perfect for printing or digital distribution.
+              Create a beautifully formatted PDF directory with member cards showing photos, 
+              profession details, company addresses, and contact information. Perfect for printing or digital distribution.
             </p>
             <Button
               onClick={generatePDF}
@@ -258,4 +411,34 @@ export default function Export() {
       )}
     </div>
   );
+}
+
+// Helper function to load images
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+// Helper function to draw photo placeholder
+function drawPhotoPlaceholder(doc: jsPDF, x: number, y: number, size: number) {
+  doc.setFillColor(230, 230, 230);
+  doc.rect(x, y, size, size, "F");
+  doc.setDrawColor(200, 200, 200);
+  doc.rect(x, y, size, size, "S");
+  
+  // Draw a simple person icon
+  doc.setFillColor(180, 180, 180);
+  // Head
+  doc.circle(x + size / 2, y + size * 0.35, size * 0.15, "F");
+  // Body
+  doc.setFillColor(180, 180, 180);
+  const bodyY = y + size * 0.55;
+  const bodyWidth = size * 0.5;
+  const bodyHeight = size * 0.35;
+  doc.ellipse(x + size / 2, bodyY, bodyWidth / 2, bodyHeight / 2, "F");
 }

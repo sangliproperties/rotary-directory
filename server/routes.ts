@@ -87,11 +87,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const fields = [
         { label: "First Name", value: "firstName" },
         { label: "Last Name", value: "lastName" },
-        { label: "Designation", value: "designation" },
+        { label: "Profession/Designation", value: "designation" },
         { label: "Company", value: "company" },
+        { label: "Company Address", value: "address" },
         { label: "Email", value: "email" },
         { label: "Phone", value: "phone" },
-        { label: "Address", value: "address" },
         { label: "Status", value: "status" },
         { label: "Created At", value: "createdAt" },
       ];
