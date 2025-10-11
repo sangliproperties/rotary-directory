@@ -273,42 +273,71 @@ async function renderMemberSection(
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
+  const cardSpacing = 8;
+  const cardsPerRow = 2;
+  const cardWidth = (pageWidth - margin * 2 - cardSpacing) / cardsPerRow;
   
   let currentY = 30;
+  let currentColumn = 0;
+  let maxHeightInRow = 0;
 
-  for (const member of members) {
-    // Calculate dynamic card height based on content
-    let cardHeight = 75; // Base height
+  for (let i = 0; i < members.length; i++) {
+    const member = members[i];
     
-    // Add height for long email/company/address
-    const testWidth = pageWidth - margin * 2 - 85;
+    // Calculate dynamic card height based on content
+    let cardHeight = 70; // Base height for 2-column layout
+    
+    // Add height for long email/company/address  
+    const photoSize = 38; // Optimized photo size for 2-column layout
+    const leftPadding = 8;
+    const contactXOffset = leftPadding + photoSize + 8; // Offset to icon position
+    const iconTextGap = 10; // Gap between icon and text
+    const rightPadding = 8;
+    const availableTextWidth = cardWidth - contactXOffset - iconTextGap - rightPadding; // Actual text area
+    
     if (member.email) {
-      const emailLines = doc.splitTextToSize(member.email, testWidth);
+      const emailLines = doc.splitTextToSize(member.email, availableTextWidth);
       if (emailLines.length > 1) {
         cardHeight += (emailLines.length - 1) * 4;
       }
     }
     if (member.company) {
-      const companyLines = doc.splitTextToSize(member.company, testWidth);
+      const companyLines = doc.splitTextToSize(member.company, availableTextWidth);
       if (companyLines.length > 1) {
         cardHeight += (companyLines.length - 1) * 4;
       }
     }
     if (member.address) {
-      const addressLines = doc.splitTextToSize(member.address, testWidth);
+      const addressLines = doc.splitTextToSize(member.address, availableTextWidth);
       if (addressLines.length > 1) {
         cardHeight += (addressLines.length - 1) * 4;
       }
     }
     
-    if (currentY + cardHeight > pageHeight - 25) {
+    // Track max height in current row
+    maxHeightInRow = Math.max(maxHeightInRow, cardHeight);
+    
+    // Calculate x position based on column
+    const cardX = margin + (currentColumn * (cardWidth + cardSpacing));
+    
+    // Check if we need a new page
+    if (currentY + maxHeightInRow > pageHeight - 25) {
       doc.addPage();
       currentY = 30;
+      currentColumn = 0;
+      maxHeightInRow = cardHeight;
     }
 
-    await drawBusinessCard(doc, member, margin, currentY, pageWidth, cardHeight, rotaryBlue, rotaryGold, darkBrown, mediumGray, lightBeige, iconGray);
+    await drawBusinessCard(doc, member, cardX, currentY, cardWidth, cardHeight, rotaryBlue, rotaryGold, darkBrown, mediumGray, lightBeige, iconGray);
     
-    currentY += cardHeight + 10;
+    currentColumn++;
+    
+    // Move to next row after cardsPerRow cards
+    if (currentColumn >= cardsPerRow) {
+      currentY += maxHeightInRow + 10;
+      currentColumn = 0;
+      maxHeightInRow = 0;
+    }
   }
 }
 
@@ -317,7 +346,7 @@ async function drawBusinessCard(
   member: any,
   x: number,
   y: number,
-  pageWidth: number,
+  cardWidth: number,
   cardHeight: number,
   rotaryBlue: number[],
   rotaryGold: number[],
@@ -326,16 +355,16 @@ async function drawBusinessCard(
   lightBeige: number[],
   iconGray: number[]
 ) {
-  const cardWidth = pageWidth - x * 2;
-  const photoSize = 55;
+  const photoSize = 38; // Optimized photo size for 2-column layout
+  const leftPadding = 8;
 
   // Card background - beige
   doc.setFillColor(...lightBeige);
   doc.roundedRect(x, y, cardWidth, cardHeight, 3, 3, "F");
   
   // Photo area on left with rounded corners
-  const photoX = x + 8;
-  const photoY = y + 8;
+  const photoX = x + leftPadding;
+  const photoY = y + 6;
   const photoRadius = 3;
   
   if (member.photoUrl) {
@@ -410,10 +439,14 @@ async function drawBusinessCard(
   }
 
   // Contact information on right side with icons
-  const contactX = photoX + photoSize + 20;
-  let contactY = y + 15;
-  const iconSize = 6;
-  const lineHeight = 11;
+  const contactXOffset = leftPadding + photoSize + 8; // Offset to icon position
+  const contactX = x + contactXOffset;
+  let contactY = y + 10;
+  const iconSize = 5;
+  const lineHeight = 9;
+  const iconTextGap = 10; // Gap between icon and text
+  const rightPadding = 8;
+  const availableTextWidth = cardWidth - contactXOffset - iconTextGap - rightPadding; // Actual text width
 
   // Helper function to draw recognizable icons
   const drawIcon = (iconX: number, iconY: number, iconType: string) => {
@@ -482,7 +515,7 @@ async function drawBusinessCard(
     doc.setFontSize(9);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(...darkBrown);
-    const emailLines = doc.splitTextToSize(member.email, cardWidth - contactX - 15);
+    const emailLines = doc.splitTextToSize(member.email, availableTextWidth);
     emailLines.forEach((line: string, idx: number) => {
       doc.text(line, contactX + 10, contactY + 2 + (idx * 4));
     });
@@ -495,7 +528,7 @@ async function drawBusinessCard(
     doc.setFontSize(9);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(...darkBrown);
-    const companyLines = doc.splitTextToSize(member.company, cardWidth - contactX - 15);
+    const companyLines = doc.splitTextToSize(member.company, availableTextWidth);
     companyLines.forEach((line: string, idx: number) => {
       doc.text(line, contactX + 10, contactY + 2 + (idx * 4));
     });
@@ -508,7 +541,7 @@ async function drawBusinessCard(
     doc.setFontSize(8);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(...darkBrown);
-    const addressLines = doc.splitTextToSize(member.address, cardWidth - contactX - 15);
+    const addressLines = doc.splitTextToSize(member.address, availableTextWidth);
     addressLines.forEach((line: string, idx: number) => {
       doc.text(line, contactX + 10, contactY + 2 + (idx * 4));
     });
