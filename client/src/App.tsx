@@ -30,14 +30,14 @@ function Router() {
     );
   }
 
-  if (!isAuthenticated) {
+  /*if (!isAuthenticated) {
     return (
       <Switch>
         <Route path="/" component={Landing} />
         <Route component={Landing} />
       </Switch>
     );
-  }
+  }*/
 
   return (
     <Switch>
@@ -57,7 +57,7 @@ function AppContent() {
     "--sidebar-width-icon": "3rem",
   } as React.CSSProperties;
 
-  if (isLoading || !isAuthenticated) {
+  if (isLoading) {
     return <Router />;
   }
 

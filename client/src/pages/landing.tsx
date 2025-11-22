@@ -1,8 +1,35 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Users, FileText, Download, Shield } from "lucide-react";
+import { useLocation } from "wouter";
 
 export default function Landing() {
+  const [, setLocation] = useLocation(); // ✅ Wouter navigation
+
+  async function handleLocalLogin() {
+    try {
+      const res = await fetch("http://127.0.0.1:3000/api/login", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  credentials: "include", 
+  body: JSON.stringify({
+    email: "admin@local.test",
+    password: "admin123",
+  }),
+});
+     if (res.ok) {
+        // ✅ Wait for session to set, then redirect
+        setTimeout(() => setLocation("/"), 300);
+      } else {
+        const err = await res.json().catch(() => null);
+        alert(err?.message || "Login failed ❌");
+      }
+    } catch (error) {
+      console.error("Login error:", error);
+      alert("Something went wrong while logging in ❌");
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background to-muted">
       <div className="container mx-auto px-4 py-16 max-w-6xl">
@@ -18,9 +45,10 @@ export default function Landing() {
           <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
             Digital Directory System - Manage member information, generate professional directories, and maintain your club's records with ease.
           </p>
+
           <Button
             size="lg"
-            onClick={() => window.location.href = "/api/login"}
+            onClick={handleLocalLogin}
             className="text-lg px-8"
             data-testid="button-login"
           >

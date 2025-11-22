@@ -60,22 +60,34 @@ export function MemberCard({ member, onEdit, onDelete }: MemberCardProps) {
               </div>
             )}
 
-            <div className="space-y-1 mb-4">
-              <div className="flex items-center gap-2 text-sm">
-                <Mail className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                <a href={`mailto:${member.email}`} className="text-primary hover:underline truncate">
-                  {member.email}
-                </a>
-              </div>
-              {member.phone && (
-                <div className="flex items-center gap-2 text-sm">
-                  <Phone className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                  <a href={`tel:${member.phone}`} className="text-muted-foreground hover:text-foreground truncate">
-                    {member.phone}
-                  </a>
-                </div>
-              )}
-            </div>
+          <div className="space-y-1 mb-4">
+  <div className="flex items-center gap-2 text-sm">
+    <Mail className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+    <a href={`mailto:${member.email}`} className="text-primary hover:underline truncate">
+      {member.email}
+    </a>
+  </div>
+
+  {member.phone && (
+    <div className="flex items-center gap-2 text-sm">
+      <Phone className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+      <a
+        href={`tel:${member.phone}`}
+        className="text-muted-foreground hover:text-foreground truncate"
+      >
+        {member.phone}
+      </a>
+    </div>
+  )}
+
+  {/* 🆕 Rotary No. field */}
+  {member.rotaryNo && (
+    <p className="text-muted-foreground text-sm flex items-center gap-1">
+      🌀 Rotary No: {member.rotaryNo}
+    </p>
+  )}
+</div>
+
 
             <div className="flex gap-2">
               <Button

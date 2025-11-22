@@ -41,6 +41,7 @@ export const members = pgTable("members", {
   company: varchar("company"),
   email: varchar("email").notNull(),
   phone: varchar("phone"),
+  rotaryNo: varchar("rotary_no"), // 🆕 Added field
   address: text("address"),
   photoUrl: varchar("photo_url"),
   status: varchar("status").notNull().default("active"), // active, pending, inactive
@@ -54,6 +55,8 @@ export const insertMemberSchema = createInsertSchema(members, {
   phone: z.string().optional(),
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
+  rotaryNo: z.string().optional(),
+
 }).omit({
   id: true,
   createdAt: true,

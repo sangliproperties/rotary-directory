@@ -6,6 +6,8 @@ import { FileDown, FileText, Loader2 } from "lucide-react";
 import type { Member } from "@shared/schema";
 import { useToast } from "@/hooks/use-toast";
 import jsPDF from "jspdf";
+import Papa from "papaparse";
+
 
 export default function Export() {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
@@ -125,7 +127,8 @@ export default function Export() {
     }
   };
 
-  const exportCSV = async () => {
+  const exportCSV = async () => 
+      {
     setIsExportingCSV(true);
     try {
       const response = await fetch("/api/members/export/csv");
@@ -154,6 +157,58 @@ export default function Export() {
       setIsExportingCSV(false);
     }
   };
+
+    // ✅ Handle CSV Import
+const handleImportCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete: async (results) => {
+      const rows = results.data as any[];
+      let successCount = 0;
+
+      for (const row of rows) {
+        try {
+          const payload = {
+            firstName: row["First Name"]?.trim() || "",
+            lastName: row["Last Name"]?.trim() || "",
+            designation: row["Profession/Designation"]?.trim() || "",
+            company: row["Company"]?.trim() || "",
+            address: row["Company Address"]?.trim() || "",
+            email: row["Email"]?.trim() || "",
+            phone: row["Phone"]?.trim() || "",
+            rotaryNo: row["Rotary No"]?.trim() || "",   // ✅ Added this line
+            status: (row["Status"]?.trim()?.toLowerCase() || "active"),
+            photoUrl: "", // optional
+          };
+
+          // Skip invalid rows (no firstName or email)
+          if (!payload.firstName || !payload.email) continue;
+
+          const res = await fetch("/api/members", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+
+          if (res.ok) successCount++;
+        } catch (err) {
+          console.error("Error importing member:", err);
+        }
+      }
+
+      toast({
+        title: "Import complete",
+        description: `${successCount} members imported successfully.`,
+      });
+    },
+  });
+};
+
+
 
   return (
     <div className="space-y-6">
@@ -241,6 +296,42 @@ export default function Export() {
             </Button>
           </CardContent>
         </Card>
+
+                {/* ✅ Import Members Card */}
+        <Card className="hover-elevate transition-all duration-200">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
+                <FileDown className="w-6 h-6 text-green-600" />
+              </div>
+              <div>
+                <CardTitle>Import Members</CardTitle>
+                <CardDescription>Upload a CSV to auto-create members</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground mb-4">
+              Upload a .csv file containing member details to add multiple members automatically.
+            </p>
+            <input
+              type="file"
+              accept=".csv"
+              id="memberImport"
+              className="hidden"
+              onChange={handleImportCSV}
+            />
+            <Button
+              className="w-full"
+              onClick={() => document.getElementById("memberImport")?.click()}
+            >
+              Upload CSV
+            </Button>
+          </CardContent>
+        </Card>
+
+
+        
       </div>
 
       {members.length === 0 && (
@@ -273,75 +364,48 @@ async function renderMemberSection(
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
-  const cardSpacing = 8;
-  const cardsPerRow = 2;
-  const cardWidth = (pageWidth - margin * 2 - cardSpacing) / cardsPerRow;
-  
-  let currentY = 30;
-  let currentColumn = 0;
-  let maxHeightInRow = 0;
+  const cardSpacing = 10;
+  const cardWidth = pageWidth - margin * 2;
+
+  // ✅ Force exact positions (top, middle, bottom)
+  const yPositions = [30, 115, 200]; // 3 fixed vertical positions per page
+  const cardHeight = 70;             // fixed height for each card
+
+  let cardIndex = 0;
 
   for (let i = 0; i < members.length; i++) {
     const member = members[i];
-    
-    // Calculate dynamic card height based on content
-    let cardHeight = 70; // Base height for 2-column layout
-    
-    // Add height for long email/company/address  
-    const photoSize = 38; // Photo size for 2-column layout
-    const leftPadding = 8;
-    const contactXOffset = leftPadding + photoSize + 8; // Offset to icon position
-    const iconTextGap = 10; // Gap between icon and text
-    const rightPadding = 8;
-    const availableTextWidth = cardWidth - contactXOffset - iconTextGap - rightPadding; // Actual text area
-    
-    if (member.email) {
-      const emailLines = doc.splitTextToSize(member.email, availableTextWidth);
-      if (emailLines.length > 1) {
-        cardHeight += (emailLines.length - 1) * 4;
-      }
-    }
-    if (member.company) {
-      const companyLines = doc.splitTextToSize(member.company, availableTextWidth);
-      if (companyLines.length > 1) {
-        cardHeight += (companyLines.length - 1) * 4;
-      }
-    }
-    if (member.address) {
-      const addressLines = doc.splitTextToSize(member.address, availableTextWidth);
-      if (addressLines.length > 1) {
-        cardHeight += (addressLines.length - 1) * 4;
-      }
-    }
-    
-    // Track max height in current row
-    maxHeightInRow = Math.max(maxHeightInRow, cardHeight);
-    
-    // Calculate x position based on column
-    const cardX = margin + (currentColumn * (cardWidth + cardSpacing));
-    
-    // Check if we need a new page
-    if (currentY + maxHeightInRow > pageHeight - 25) {
-      doc.addPage();
-      currentY = 30;
-      currentColumn = 0;
-      maxHeightInRow = cardHeight;
-    }
+    const y = yPositions[cardIndex % 3];
 
-    await drawBusinessCard(doc, member, cardX, currentY, cardWidth, cardHeight, rotaryBlue, rotaryGold, darkBrown, mediumGray, lightBeige, iconGray);
-    
-    currentColumn++;
-    
-    // Move to next row after 2 cards
-    if (currentColumn >= cardsPerRow) {
-      currentY += maxHeightInRow + 10;
-      currentColumn = 0;
-      maxHeightInRow = 0;
+    await drawBusinessCard(
+      doc,
+      member,
+      margin,
+      y,
+      cardWidth,
+      cardHeight,
+      rotaryBlue,
+      rotaryGold,
+      darkBrown,
+      mediumGray,
+      lightBeige,
+      iconGray
+    );
+
+    cardIndex++;
+
+    // ✅ After every 3 cards, start a new page
+    if (cardIndex % 3 === 0 && i !== members.length - 1) {
+      doc.addPage();
     }
   }
 }
 
-async function drawBusinessCard(
+
+
+
+async function drawBusinessCard
+(
   doc: jsPDF,
   member: any,
   x: number,
@@ -354,7 +418,9 @@ async function drawBusinessCard(
   mediumGray: number[],
   lightBeige: number[],
   iconGray: number[]
-) {
+) 
+
+{
   const photoSize = 38; // Photo size for 2-column layout
   const leftPadding = 8;
 
@@ -420,23 +486,34 @@ async function drawBusinessCard(
     drawPhotoPlaceholder(doc, photoX, photoY, photoSize);
   }
 
-  // Name and title below photo (left side)
-  const nameX = photoX + photoSize / 2;
-  const nameY = y + cardHeight - 12;
-  
-  doc.setFontSize(13);
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(...darkBrown);
-  const fullName = `${member.firstName} ${member.lastName}`.toUpperCase();
-  doc.text(fullName, nameX, nameY, { align: "center" });
-  
-  if (member.designation) {
-    doc.setFontSize(9);
-    doc.setFont("helvetica", "normal");
-    doc.setTextColor(...mediumGray);
-    const designation = doc.splitTextToSize(member.designation.toUpperCase(), photoSize);
-    doc.text(designation[0], nameX, nameY + 5, { align: "center" });
-  }
+// === Name & Designation (below the photo) ===
+const nameX = photoX + photoSize / 2;
+
+// ✅ Position the name right below the photo box
+const nameY = photoY + photoSize + 6;
+
+doc.setFontSize(11);
+doc.setFont("helvetica", "bold");
+doc.setTextColor(...darkBrown);
+
+// Prefix RTN. and wrap text neatly
+const fullName = (` ${member.firstName} ${member.lastName}`).toUpperCase();
+const nameLines = doc.splitTextToSize(fullName, photoSize + 10);
+nameLines.forEach((line: string, i: number) => {
+  doc.text(line, nameX, nameY + i * 5, { align: "center" });
+});
+
+// ✅ Add designation just below the name
+if (member.designation) {
+  doc.setFontSize(8.5);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(...mediumGray);
+  const designationLines = doc.splitTextToSize(member.designation.toUpperCase(), photoSize + 10);
+  designationLines.forEach((line: string, i: number) => {
+    doc.text(line, nameX, nameY + nameLines.length * 5 + 4 + i * 4, { align: "center" });
+  });
+}
+
 
   // Contact information on right side with icons
   const contactXOffset = leftPadding + photoSize + 8; // Offset to icon position
@@ -497,12 +574,47 @@ async function drawBusinessCard(
         "F"
       );
     }
+    else if (iconType === "rotary") {
+  // Rotary gear-like icon
+  const rOuter = r * 0.9;
+  const rInner = r * 0.4;
+  // Outer circle
+  doc.circle(iconX, iconY, rOuter, "S");
+  // Inner circle
+  doc.circle(iconX, iconY, rInner, "S");
+  // Spokes
+  for (let i = 0; i < 6; i++) {
+    const angle = (i * 60 * Math.PI) / 180;
+    const x1 = iconX + Math.cos (angle) * rInner;
+    const y1 = iconY + Math.sin(angle) * rInner;
+    const x2 = iconX + Math.cos(angle) * rOuter;
+    const y2 = iconY + Math.sin(angle) * rOuter;
+    doc.line(x1, y1, x2, y2);
+  }
+}
+
   };
+
+  
+// Rotary No. (display with its own icon)
+if (member.rotaryNo) {
+  // Draw a unique Rotary icon (gear-style circle)
+  drawIcon(contactX, contactY, "rotary");
+
+  doc.setFontSize(11);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(...darkBrown);
+  doc.text(`Rotary No: ${member.rotaryNo}`, contactX + 10, contactY + 2);
+
+  contactY += lineHeight;
+}
+
+
 
   // Phone
   if (member.phone) {
     drawIcon(contactX, contactY, "phone");
-    doc.setFontSize(10);
+    doc.setFontSize(12);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(...darkBrown);
     doc.text(member.phone, contactX + 10, contactY + 2);
@@ -512,7 +624,7 @@ async function drawBusinessCard(
   // Email
   if (member.email) {
     drawIcon(contactX, contactY, "email");
-    doc.setFontSize(9);
+    doc.setFontSize(11);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(...darkBrown);
     const emailLines = doc.splitTextToSize(member.email, availableTextWidth);
@@ -525,7 +637,7 @@ async function drawBusinessCard(
   // Company (as website line)
   if (member.company) {
     drawIcon(contactX, contactY, "web");
-    doc.setFontSize(9);
+    doc.setFontSize(11);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(...darkBrown);
     const companyLines = doc.splitTextToSize(member.company, availableTextWidth);
@@ -538,7 +650,7 @@ async function drawBusinessCard(
   // Address
   if (member.address) {
     drawIcon(contactX, contactY, "address");
-    doc.setFontSize(8);
+    doc.setFontSize(11);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(...darkBrown);
     const addressLines = doc.splitTextToSize(member.address, availableTextWidth);

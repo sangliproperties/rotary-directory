@@ -1,3 +1,5 @@
+import multer from "multer";
+import path from "path";
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
@@ -8,11 +10,24 @@ import { insertMemberSchema } from "@shared/schema";
 import { Parser } from "json2csv";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+    // Local upload storage
+  const storageConfig = multer.diskStorage({
+    destination: (req, file, cb) => {
+      cb(null, path.join(process.cwd(), "uploads"));
+    },
+    filename: (req, file, cb) => {
+      const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+      cb(null, uniqueSuffix + path.extname(file.originalname));
+    },
+  });
+
+  const upload = multer({ storage: storageConfig });
+
   // Setup Replit Auth
   await setupAuth(app);
 
   // Auth routes
-  app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
+  app.get("/api/auth/user", async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
@@ -85,6 +100,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const members = await storage.getAllMembers();
       
       const fields = [
+        { label: "Rotary No", value: "rotaryNo" },   // ✅ NEW FIELD ADDED
         { label: "First Name", value: "firstName" },
         { label: "Last Name", value: "lastName" },
         { label: "Profession/Designation", value: "designation" },
@@ -142,32 +158,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const uploadURL = await objectStorageService.getObjectEntityUploadURL();
     res.json({ uploadURL });
   });
+// Local photo upload route
+app.post("/api/members/photo", isAuthenticated, upload.single("photo"), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ error: "No file uploaded" });
+  }
 
-  app.post("/api/members/photo", isAuthenticated, async (req, res) => {
-    if (!req.body.photoUrl) {
-      return res.status(400).json({ error: "photoUrl is required" });
-    }
+  const fileUrl = `/uploads/${req.file.filename}`;
+  res.status(200).json({ fileUrl });
+});
 
-    const userId = (req.user as any)?.claims?.sub;
-
-    try {
-      const objectStorageService = new ObjectStorageService();
-      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
-        req.body.photoUrl,
-        {
-          owner: userId,
-          visibility: "public",
-        },
-      );
-
-      res.status(200).json({
-        objectPath: objectPath,
-      });
-    } catch (error) {
-      console.error("Error setting member photo:", error);
-      res.status(500).json({ error: "Internal server error" });
-    }
-  });
 
   const httpServer = createServer(app);
 

@@ -1,0 +1,11 @@
+.git
+.local
+node_modules
+dist
+attached_assets
+uploads
+npm-debug.log
+Dockerfile
+docker-compose.yml
+*.log
+.env
